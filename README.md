@@ -44,6 +44,12 @@ python grad_accum.py --first32
 python grad_accum.py --first32
 ```
 
+C 줄을 4장 × 8묶음으로 바꾼 코드는 `grad_accum_4images.py`로 함께 올려 두었습니다.
+
+```bash
+python grad_accum_4images.py --first32
+```
+
 | C 설정 | 처음 32장 후 갱신 횟수 | A 대비 최대 가중치 차이 |
 |---|---|---|
 | 8장 × 4묶음 | 1 | 7.451e-09 |
