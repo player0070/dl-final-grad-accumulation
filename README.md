@@ -25,18 +25,29 @@ pip install -r requirements.txt
 # 1) A·B·C 기본 실험 (5 에포크) → 결과표 출력
 python grad_accum.py
 
-# 2) 영상 실험: 처음 32장만 실행해 A와 갱신 횟수·최대 가중치 차이 비교
-python grad_accum.py --video
+# 2) 처음 32장만 실행 → C의 갱신 횟수와 A 대비 최대 가중치 차이 출력
+python grad_accum.py --first32
 ```
 
-`--video`는 `grad_accum.py` 위쪽의 두 값을 사용합니다 (기본값은 C와 같은 8장 × 4묶음).
+### 4장 실험 (발표 영상)
+
+장비가 한 번에 4장만 처리하는 조건은 `grad_accum.py`의 `CONFIGS`에서 C 줄을 바꾼 뒤 처음 32장만 실행합니다.
 
 ```python
-VIDEO_MICRO_BATCH = 8   # 장비가 한 번에 처리하는 이미지 수
-VIDEO_ACCUM_STEPS = 4   # 기울기를 모을 묶음 수 (각 묶음 손실은 이 값으로 나눔)
+# 변경 전 (8장 x 4묶음)
+"C": dict(micro_batch=8, accum_steps=4),
+# 변경 후 (4장 x 8묶음, 각 묶음 손실 / 8)
+"C": dict(micro_batch=4, accum_steps=8),
 ```
 
-4장 조건은 이 두 값을 `4`, `8`로 바꾼 뒤 `python grad_accum.py --video`를 실행합니다.
+```bash
+python grad_accum.py --first32
+```
+
+| C 설정 | 처음 32장 후 갱신 횟수 | A 대비 최대 가중치 차이 |
+|---|---|---|
+| 8장 × 4묶음 | 1 | 7.451e-09 |
+| 4장 × 8묶음 | 1 | 7.451e-09 |
 
 ## 공통 설정
 
@@ -58,7 +69,7 @@ if (i + 1) % accum_steps == 0:       # accum_steps 묶음을 모았으면
     optimizer.zero_grad()            # 기울기 초기화
 ```
 
-A = `(micro_batch=32, accum_steps=1)`, B = `(8, 1)`, C = `(8, 4)`, 영상 실험 = `(4, 8)`.
+A = `(micro_batch=32, accum_steps=1)`, B = `(8, 1)`, C = `(8, 4)` (`CONFIGS`에 정의).
 
 ## 결과 (`results/` 폴더에 출력 저장)
 
