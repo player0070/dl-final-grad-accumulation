@@ -25,11 +25,18 @@ pip install -r requirements.txt
 # 1) A·B·C 기본 실험 (5 에포크) → 결과표 출력
 python grad_accum.py
 
-# 2) 영상 실험: 장비가 한 번에 4장만 처리할 때 (처음 32장만 실행, A와 비교)
-python grad_accum.py --micro 4
+# 2) 영상 실험: 처음 32장만 실행해 A와 갱신 횟수·최대 가중치 차이 비교
+python grad_accum.py --video
 ```
 
-`--micro`에는 32의 약수(1, 2, 4, 8, 16, 32)를 넣을 수 있습니다. 누적 횟수는 `32 / micro`로 자동 계산됩니다.
+`--video`는 `grad_accum.py` 위쪽의 두 값을 사용합니다 (기본값은 C와 같은 8장 × 4묶음).
+
+```python
+VIDEO_MICRO_BATCH = 8   # 장비가 한 번에 처리하는 이미지 수
+VIDEO_ACCUM_STEPS = 4   # 기울기를 모을 묶음 수 (각 묶음 손실은 이 값으로 나눔)
+```
+
+4장 조건은 이 두 값을 `4`, `8`로 바꾼 뒤 `python grad_accum.py --video`를 실행합니다.
 
 ## 공통 설정
 

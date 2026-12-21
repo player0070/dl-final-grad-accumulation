@@ -10,7 +10,8 @@
 
 사용법
   python grad_accum.py                    # A·B·C 기본 실험 (5 에포크) + 결과표
-  python grad_accum.py --micro 4          # 영상용: 4장씩 처리, 처음 32장만 실행해 A와 비교
+  python grad_accum.py --video            # 영상용: 처음 32장만 실행해 A와 비교
+                                          # (VIDEO_MICRO_BATCH, VIDEO_ACCUM_STEPS 값을 바꿔 실행)
 """
 import argparse
 import copy
@@ -27,6 +28,10 @@ SEED = 0
 LR = 0.1
 EPOCHS = 5
 TARGET_BATCH = 32  # A가 한 번 갱신할 때 사용하는 이미지 수
+
+# 영상 실험 설정: 화면에서 이 두 값을 바꾼 뒤 `python grad_accum.py --video`로 실행
+VIDEO_MICRO_BATCH = 8   # 장비가 한 번에 처리하는 이미지 수
+VIDEO_ACCUM_STEPS = 4   # 기울기를 모을 묶음 수 (각 묶음 손실은 이 값으로 나눔)
 
 
 def load_data():
@@ -126,25 +131,25 @@ def run_main(X_tr, y_tr, X_te, y_te, init_state):
     return results
 
 
-def run_video(X_tr, y_tr, init_state, micro):
-    """영상용: 장비가 한 번에 micro장만 처리할 때, 처음 32장만 실행해 A와 비교."""
-    assert TARGET_BATCH % micro == 0, "micro는 32의 약수여야 합니다."
-    accum = TARGET_BATCH // micro
-    print(f"[조건] 한 번에 {micro}장 -> {accum}묶음의 기울기를 모은 뒤 한 번 갱신, "
+def run_video(X_tr, y_tr, init_state, micro, accum):
+    """영상용: 한 번에 micro장씩 accum묶음을 모아 갱신. 처음 32장만 실행해 A와 비교."""
+    assert TARGET_BATCH % micro == 0, "한 번에 처리할 장 수는 32의 약수여야 합니다."
+    print(f"[조건] 한 번에 {micro}장, {accum}묶음의 기울기를 모은 뒤 갱신, "
           f"각 묶음 손실 / {accum}")
 
-    _, steps_A, W_A = train(init_state, X_tr, y_tr, 32, 1, max_samples=32)
-    _, steps_X, W_X = train(init_state, X_tr, y_tr, micro, accum, max_samples=32)
+    _, steps_A, W_A = train(init_state, X_tr, y_tr, 32, 1, max_samples=TARGET_BATCH)
+    _, steps_X, W_X = train(init_state, X_tr, y_tr, micro, accum,
+                            max_samples=TARGET_BATCH)
 
-    print(f"A  (32장 x 1, 갱신 {steps_A}회)")
-    print(f"{micro}장 x {accum} 누적  : 갱신 횟수 = {steps_X}, "
+    print(f"처음 32장 처리 후  A: 갱신 횟수 = {steps_A}")
+    print(f"처음 32장 처리 후  {micro}장 x {accum}묶음: 갱신 횟수 = {steps_X}, "
           f"A 대비 최대 가중치 차이 = {(W_A - W_X).abs().max().item():.3e}")
 
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--micro", type=int, default=None,
-                   help="영상 실험: 한 번에 처리할 이미지 수 (예: 4). 처음 32장만 실행")
+    p.add_argument("--video", action="store_true",
+                   help="영상 실험: VIDEO_MICRO_BATCH, VIDEO_ACCUM_STEPS 설정으로 처음 32장만 실행")
     args = p.parse_args()
 
     torch.manual_seed(SEED)
@@ -154,8 +159,8 @@ def main():
     # 모델 하나를 만들고 초기 가중치를 저장 -> 모든 실험이 이 상태에서 시작
     init_state = copy.deepcopy(make_model().state_dict())
 
-    if args.micro is not None:
-        run_video(X_tr, y_tr, init_state, args.micro)
+    if args.video:
+        run_video(X_tr, y_tr, init_state, VIDEO_MICRO_BATCH, VIDEO_ACCUM_STEPS)
     else:
         run_main(X_tr, y_tr, X_te, y_te, init_state)
 
