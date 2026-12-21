@@ -27,15 +27,6 @@ python grad_accum.py
 
 # 2) 영상 실험: 장비가 한 번에 4장만 처리할 때 (처음 32장만 실행, A와 비교)
 python grad_accum.py --micro 4
-
-# (선택) 손실을 누적 횟수로 나누지 않은 잘못된 구현을 재현
-python grad_accum.py --micro 4 --no-scale
-
-# (선택) 5 에포크 후 A와 C의 최종 가중치 차이
-python grad_accum.py --final-diff
-
-# (선택) float64로 실행해 C와 A의 차이가 반올림 오차임을 확인
-python grad_accum.py --float64
 ```
 
 `--micro`에는 32의 약수(1, 2, 4, 8, 16, 32)를 넣을 수 있습니다. 누적 횟수는 `32 / micro`로 자동 계산됩니다.
